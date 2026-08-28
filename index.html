@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SENA Elecciones - Sistema Digital de Elección de Representantes</title>
+  <meta name="description" content="Sistema oficial y seguro de votación para la elección de representantes de aprendices SENA con autenticación, comprobante PDF, monitoreo en vivo y escrutinio digital.">
+
+  <!-- Fuentes e Iconografía Oficiales -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+
+  <!-- Librerías Externas vía CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
+
+  <!-- Estilos Glassmorphism -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-gradient-radial-sena">
+
+  <!-- Fondo Ambiental y Cuadrícula -->
+  <div class="ambient-grid"></div>
+  <div class="ambient-glow-1"></div>
+  <div class="ambient-glow-2"></div>
+  <div class="ambient-glow-3"></div>
+
+  <!-- =========================================================================
+       CABECERA PRINCIPAL (DESKTOP & HEADER)
+       ========================================================================= -->
+  <header id="main-header" class="app-header" style="display: none;">
+    <!-- Marca / Logo -->
+    <div class="brand-container" onclick="app.currentUser?.rol === 'admin' ? app.navigateTo('admin') : app.currentUser?.rol === 'gestor' ? app.navigateTo('monitoreo') : app.navigateTo('votacion')">
+      <div class="brand-logo-icon">
+        <span class="material-symbols-outlined font-bold text-2xl">how_to_vote</span>
+      </div>
+      <div>
+        <h1 class="brand-title">SENA Elecciones</h1>
+        <span class="brand-subtitle">Sistema de Elección de Representantes</span>
+      </div>
+    </div>
+
+    <!-- Navegación de Escritorio -->
+    <nav id="header-nav-desktop" class="nav-desktop"></nav>
+
+    <!-- Controles de Derecha -->
+    <div class="header-right">
+      <!-- Reloj / Indicador de Hora del Servidor -->
+      <div class="time-badge" onclick="app.openDemoToolbar()" title="Clic para alternar franjas horarias de prueba">
+        <span class="material-symbols-outlined text-primary text-sm">schedule</span>
+        <span id="header-time-text" style="font-family: monospace; font-weight: 600;">10:45 AM (UTC-5)</span>
+        <span id="header-time-sim-badge" class="badge badge-orange" style="font-size: 9px; padding: 2px 6px;">SIMULACIÓN</span>
+      </div>
+
+      <!-- Info Usuario & Salir -->
+      <div class="user-profile-header">
+        <div style="text-align: right; display: flex; flex-direction: column;">
+          <span id="header-user-name" style="font-size: 12px; font-weight: 700; color: #fff;">Aprendiz</span>
+          <span id="header-user-role" class="badge badge-primary" style="font-size: 9px; padding: 1px 6px; align-self: flex-end;">VOTANTE</span>
+        </div>
+        <button type="button" class="logout-icon-btn" onclick="app.logout()" title="Cerrar Sesión">
+          <span class="material-symbols-outlined">logout</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       CONTENEDOR PRINCIPAL DE VISTAS (SPA)
+       ========================================================================= -->
+  <main class="app-main">
+
+    <!-- =====================================================================
+         VISTA 1: INGRESO / LOGIN
+         ===================================================================== -->
+    <section id="view-login" class="view-container active">
+      <!-- Barra superior informativa -->
+      <div style="width: 100%; max-width: 440px; display: flex; justify-content: space-between; align-items: center; padding: 8px 4px; z-index: 20;">
+        <span style="font-size: 11px; color: var(--text-secondary); font-weight: 600;">SENA Elecciones Digitales</span>
+        <button type="button" onclick="app.openDemoToolbar()" class="badge badge-primary" style="cursor: pointer; text-transform: none; border-radius: var(--radius-sm);">
+          <span class="material-symbols-outlined" style="font-size: 14px;">handshake</span>
+          Documentos de prueba
+        </button>
+      </div>
+
+      <!-- Tarjeta Glassmorphism de Login -->
+      <div class="login-card-wrapper">
+        <div class="glass-card login-card">
+          <!-- Logo & Título -->
+          <div class="login-header-logo">
+            <span class="material-symbols-outlined" style="font-size: 44px; font-weight: bold;">how_to_vote</span>
+          </div>
+          <h2 class="login-title">SENA</h2>
+          <p class="login-subtitle">Punto de Partida - Elecciones de Aprendices</p>
+
+          <!-- Banner Rojo Glassmorphism de Alerta (Oculto por defecto) -->
+          <div id="login-error-banner" class="glass-card-error" style="display: none; padding: 14px; margin-bottom: 20px; align-items: flex-start; gap: 12px;">
+            <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(239,68,68,0.3); border: 1px solid rgba(248,113,113,0.6); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <span class="material-symbols-outlined text-error" style="font-size: 20px;">person_off</span>
+            </div>
+            <div style="flex: 1;">
+              <h4 style="font-size: 12px; font-weight: bold; text-transform: uppercase; color: #fecaca; margin-bottom: 2px;">¡Persona No Registrada!</h4>
+              <p id="login-error-message" style="font-size: 11px; color: #fee2e2; line-height: 1.4;">El documento no se encuentra en el censo.</p>
+            </div>
+            <button type="button" onclick="document.getElementById('login-error-banner').style.display='none'" style="background: transparent; border: none; color: #fca5a5; cursor: pointer;">
+              <span class="material-symbols-outlined" style="font-size: 16px;">close</span>
+            </button>
+          </div>
+
+          <!-- Formulario -->
+          <form id="form-login" style="display: flex; flex-direction: column; gap: 18px;">
+            <div>
+              <label for="login-tipo-doc" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">
+                Tipo de Documento
+              </label>
+              <div style="position: relative;">
+                <select id="login-tipo-doc" class="input-glass">
+                  <option value="CC">Cédula de Ciudadanía (CC)</option>
+                  <option value="TI">Tarjeta de Identidad (TI)</option>
+                  <option value="CE">Cédula de Extranjería (CE)</option>
+                  <option value="PAS">Pasaporte (PAS)</option>
+                </select>
+                <span class="material-symbols-outlined" style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; color: rgba(255,255,255,0.4); font-size: 20px;">expand_more</span>
+              </div>
+            </div>
+
+            <div>
+              <label for="login-num-doc" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">
+                Número de Documento
+              </label>
+              <input type="text" id="login-num-doc" class="input-glass" placeholder="Ej. 1020304050" autocomplete="off" style="font-family: monospace;">
+            </div>
+
+            <button type="submit" id="btn-login-submit" class="btn-primary-glass" style="width: 100%; padding: 14px; margin-top: 6px;">
+              INGRESAR
+              <span class="material-symbols-outlined">login</span>
+            </button>
+          </form>
+
+          <!-- Chips de acceso rápido de prueba -->
+          <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--glass-border); text-align: center;">
+            <span style="font-size: 10px; color: var(--text-secondary); display: block; margin-bottom: 8px;">Documentos rápidos para probar el sistema:</span>
+            <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;">
+              <button type="button" class="preset-chip-btn" style="color: var(--primary);" onclick="document.getElementById('login-tipo-doc').value='CC'; document.getElementById('login-num-doc').value='1020304050';">
+                1020304050 (Votante)
+              </button>
+              <button type="button" class="preset-chip-btn" style="color: var(--sena-orange);" onclick="document.getElementById('login-tipo-doc').value='CC'; document.getElementById('login-num-doc').value='1098765432';">
+                1098765432 (Ya votó)
+              </button>
+              <button type="button" class="preset-chip-btn" style="color: var(--secondary);" onclick="document.getElementById('login-tipo-doc').value='CC'; document.getElementById('login-num-doc').value='80123456';">
+                80123456 (Gestor)
+              </button>
+              <button type="button" class="preset-chip-btn" style="color: #ffffff;" onclick="document.getElementById('login-tipo-doc').value='CC'; document.getElementById('login-num-doc').value='11223344';">
+                11223344 (Admin)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pie de página Login -->
+      <footer style="text-align: center; padding: 16px 0; z-index: 20;">
+        <p style="font-size: 10px; color: var(--text-secondary); letter-spacing: 0.2em; text-transform: uppercase;">
+          SISTEMA DE ELECCIÓN DE REPRESENTANTES - SENA
+        </p>
+      </footer>
+    </section>
+
+    <!-- =====================================================================
+         VISTA 2: TARJETÓN DE VOTACIÓN
+         ===================================================================== -->
+    <section id="view-votacion" class="view-container">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+        <div>
+          <h2 style="font-size: 24px; font-weight: 800; color: var(--primary);">Seleccione su Candidato</h2>
+          <p style="font-size: 14px; color: var(--text-secondary);">Revise las propuestas y seleccione su preferencia para la representación 2024.</p>
+        </div>
+        <div class="glass-panel" style="padding: 8px 16px; display: flex; align-items: center; gap: 12px; font-size: 12px;">
+          <span class="material-symbols-outlined text-primary" style="font-size: 24px;">badge</span>
+          <div>
+            <strong id="voter-info-name" style="color: #fff; display: block;">Aprendiz</strong>
+            <span id="voter-info-ficha" style="color: var(--text-secondary);">Ficha: -</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid de Tarjetas de Candidatos -->
+      <div id="voting-candidates-grid" class="candidates-grid"></div>
+    </section>
+
+    <!-- =====================================================================
+         VISTA 3: COMPROBANTE DE VOTO (RECEIPT)
+         ===================================================================== -->
+    <section id="view-comprobante" class="view-container">
+      <div class="glass-card receipt-center-box">
+        <!-- Ícono de Éxito -->
+        <div class="success-check-circle animate-pulse-glow">
+          <span class="material-symbols-outlined" style="font-size: 48px; font-variation-settings: 'FILL' 1;">check_circle</span>
+        </div>
+
+        <h2 style="font-size: 26px; font-weight: 800; color: #fff; margin-bottom: 8px;">¡Voto Registrado con Éxito!</h2>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 28px; line-height: 1.5;">
+          Gracias por fortalecer la democracia institucional del SENA. Tu participación es fundamental.
+        </p>
+
+        <!-- Resumen del Voto -->
+        <div style="background: rgba(0,0,0,0.4); border: 1px solid var(--glass-border); border-radius: var(--radius-md); padding: 16px; text-align: left; margin-bottom: 28px;">
+          <div style="display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--glass-border); margin-bottom: 12px;">
+            <span class="material-symbols-outlined text-primary" style="font-size: 24px;">person</span>
+            <div>
+              <span style="font-size: 11px; color: var(--text-secondary); display: block;">Candidato seleccionado:</span>
+              <strong id="receipt-candidate-name" style="font-size: 16px; color: #fff;">Ana Lucía Rojas</strong>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary);">
+            <div><span class="material-symbols-outlined" style="font-size: 14px; vertical-align: middle;">calendar_today</span> <span id="receipt-date">24 Oct 2024</span></div>
+            <div><span class="material-symbols-outlined" style="font-size: 14px; vertical-align: middle;">schedule</span> <span id="receipt-time">10:45 AM</span></div>
+          </div>
+        </div>
+
+        <!-- Acciones -->
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <button type="button" onclick="app.downloadReceiptPDF()" class="btn-primary-glass" style="width: 100%;">
+            <span class="material-symbols-outlined">download</span>
+            Descargar Comprobante Oficial (PDF)
+          </button>
+          <button type="button" onclick="app.logout()" class="btn-secondary-glass" style="width: 100%;">
+            Cerrar Sesión
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VISTA 4: BLOQUEADO (YA VOTÓ)
+         ===================================================================== -->
+    <section id="view-bloqueado" class="view-container">
+      <div class="glass-card receipt-center-box">
+        <div class="success-check-circle" style="border-color: rgba(111,223,67,0.6); box-shadow: 0 0 25px var(--primary-glow);">
+          <span class="material-symbols-outlined" style="font-size: 48px; font-variation-settings: 'FILL' 1;">verified_user</span>
+        </div>
+
+        <h2 style="font-size: 24px; font-weight: 800; color: #fff; margin-bottom: 8px;">Usted ya ejerció su voto</h2>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 24px; line-height: 1.5;">
+          Gracias por participar en este proceso electoral. Su voto ha sido registrado correctamente y el sistema ha bloqueado nuevos intentos de votación para garantizar la transparencia.
+        </p>
+
+        <div style="background: rgba(0,0,0,0.4); border: 1px solid var(--glass-border); border-radius: var(--radius-md); padding: 14px; margin-bottom: 28px;">
+          <span style="font-size: 10px; text-transform: uppercase; color: var(--text-secondary); display: block; margin-bottom: 4px;">Registro Oficial en Servidor</span>
+          <p id="blocked-timestamp-text" style="font-family: monospace; font-size: 14px; font-weight: 700; color: var(--primary);">24 Oct 2024 - 10:45 AM (UTC-5)</p>
+        </div>
+
+        <button type="button" onclick="app.logout()" class="btn-primary-glass" style="width: 100%;">
+          Cerrar Sesión
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VISTA 5: GESTOR (MONITOREO EN TIEMPO REAL)
+         ===================================================================== -->
+    <section id="view-monitoreo" class="view-container">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+            <span class="material-symbols-outlined text-primary" style="font-size: 28px;">visibility</span>
+            <h2 style="font-size: 24px; font-weight: 800; color: #fff;">Dashboard Gestor</h2>
+          </div>
+          <p style="font-size: 14px; color: var(--text-secondary);">Monitoreo en tiempo real de la jornada electoral</p>
+        </div>
+
+        <div class="glass-panel" style="padding: 10px 18px; display: flex; align-items: center; gap: 10px; border-color: var(--glass-border-primary);">
+          <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--primary);" class="animate-pulse-glow"></div>
+          <div>
+            <span style="font-size: 9px; font-weight: 800; color: var(--primary); text-transform: uppercase; display: block;">VENTANA DE VOTACIÓN</span>
+            <span style="font-family: monospace; font-size: 12px; font-weight: 700; color: #fff;">08:00 AM - 04:00 PM (UTC-5)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cuadrícula Gauge + Gráfico -->
+      <div class="dashboard-top-grid">
+        <!-- Indicador Arc Gauge -->
+        <div class="glass-card" style="padding: 24px; display: flex; flex-direction: column; justify-content: space-between;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+            <div>
+              <h3 style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.05em;">Porcentaje de Participación</h3>
+              <p style="font-size: 11px; color: var(--text-secondary);">Avance general en tiempo real</p>
+            </div>
+            <span class="badge badge-primary">
+              <span class="material-symbols-outlined" style="font-size: 14px;">trending_up</span>
+              +4.2% última hora
+            </span>
+          </div>
+
+          <div style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 16px 0;">
+            <svg style="width: 260px; height: 140px;" viewBox="0 0 200 110">
+              <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="rgba(255, 255, 255, 0.1)" stroke-width="18" stroke-linecap="round" />
+              <path id="gestor-arc-gauge-fill" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#6fdf43" stroke-width="18" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="54" style="transition: stroke-dashoffset 1s ease-out;" />
+            </svg>
+            <div style="position: absolute; bottom: 8px; text-align: center;">
+              <span id="gestor-pct-text" style="font-size: 36px; font-weight: 900; color: #fff; line-height: 1;">78.5%</span>
+              <span id="gestor-counts-text" style="display: block; font-size: 12px; color: var(--text-secondary); margin-top: 4px;">2766 / 3524 Aprendices</span>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); padding-top: 12px; border-top: 1px solid var(--glass-border);">
+            <span>Inicio: 08:00 AM</span>
+            <span style="color: var(--primary); font-weight: bold;">Cierre: 04:00 PM</span>
+          </div>
+        </div>
+
+        <!-- Gráfico de Evolución Horaria por Sedes -->
+        <div class="glass-card" style="padding: 24px; display: flex; flex-direction: column; justify-content: space-between;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div>
+              <h3 style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.05em;">Participación Real en Tiempo</h3>
+              <p style="font-size: 11px; color: var(--text-secondary);">Evolución horaria por sedes (Meta 80%)</p>
+            </div>
+            <div style="display: flex; gap: 12px; font-size: 11px;">
+              <span style="color: var(--primary); font-weight: 600;">● Sede A</span>
+              <span style="color: var(--secondary); font-weight: 600;">● Sede B</span>
+            </div>
+          </div>
+
+          <!-- Barras -->
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; font-family: monospace; margin-bottom: 4px; color: var(--text-secondary);">
+                <span>10:00 AM</span><span>Sede A: 40% | Sede B: 45%</span>
+              </div>
+              <div class="progress-bar-container" style="height: 10px; display: flex; gap: 2px;">
+                <div style="width: 20%; background: var(--primary); height: 100%; border-radius: 9999px;"></div>
+                <div style="width: 22.5%; background: var(--secondary); height: 100%; border-radius: 9999px;"></div>
+              </div>
+            </div>
+
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; font-family: monospace; margin-bottom: 4px; color: var(--text-secondary);">
+                <span>12:00 PM</span><span>Sede A: 65% | Sede B: 60%</span>
+              </div>
+              <div class="progress-bar-container" style="height: 10px; display: flex; gap: 2px;">
+                <div style="width: 32.5%; background: var(--primary); height: 100%; border-radius: 9999px;"></div>
+                <div style="width: 30%; background: var(--secondary); height: 100%; border-radius: 9999px;"></div>
+              </div>
+            </div>
+
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; font-family: monospace; margin-bottom: 4px; color: var(--text-secondary);">
+                <span>02:00 PM</span><span>Sede A: 85% | Sede B: 82%</span>
+              </div>
+              <div class="progress-bar-container" style="height: 10px; display: flex; gap: 2px;">
+                <div style="width: 42.5%; background: var(--primary); height: 100%; border-radius: 9999px;"></div>
+                <div style="width: 41%; background: var(--secondary); height: 100%; border-radius: 9999px;"></div>
+              </div>
+            </div>
+
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; font-family: monospace; margin-bottom: 4px; color: var(--text-secondary);">
+                <span>04:00 PM</span><span>Sede A: 92% | Sede B: 90%</span>
+              </div>
+              <div class="progress-bar-container" style="height: 10px; display: flex; gap: 2px;">
+                <div style="width: 46%; background: var(--primary); height: 100%; border-radius: 9999px;"></div>
+                <div style="width: 45%; background: var(--secondary); height: 100%; border-radius: 9999px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; font-size: 11px; padding-top: 12px; border-top: 1px solid var(--glass-border); margin-top: 12px;">
+            <span style="color: var(--text-secondary);">Meta de participación: 80%</span>
+            <span style="color: var(--primary); font-weight: bold;">ALCANZADA ✓</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Banner de Bloqueo de Resultados / Desbloqueo -->
+      <div class="glass-panel" style="padding: 24px; border-color: rgba(255, 107, 0, 0.35); background: rgba(255, 107, 0, 0.05); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(255,107,0,0.2); border: 1px solid rgba(255,107,0,0.4); display: flex; align-items: center; justify-content: center; color: var(--sena-orange); flex-shrink: 0;">
+            <span class="material-symbols-outlined" style="font-size: 28px;">lock</span>
+          </div>
+          <div>
+            <h4 style="font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 2px;">Restricto para Resultados Oficiales</h4>
+            <p style="font-size: 12px; color: var(--text-secondary); max-width: 650px;">
+              El conteo oficial está bloqueado hasta el cierre de urnas. Los resultados definitivos estarán disponibles a partir de las <strong>04:01 PM</strong> para garantizar la imparcialidad del proceso.
+            </p>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button type="button" onclick="app.openDemoToolbar()" style="font-size: 11px; color: var(--sena-orange); background: transparent; border: none; text-decoration: underline; cursor: pointer;">
+            (Simular Cierre 04:01 PM)
+          </button>
+          <button type="button" id="btn-gestor-view-results" onclick="app.navigateTo('resultados')" class="btn-primary-glass">
+            <span class="material-symbols-outlined">bar_chart</span>
+            Ver Resultados
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VISTA 6: RESULTADOS OFICIALES
+         ===================================================================== -->
+    <section id="view-resultados" class="view-container">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+            <span class="material-symbols-outlined text-primary" style="font-size: 28px;">emoji_events</span>
+            <h2 style="font-size: 24px; font-weight: 800; color: #fff;">¡Elección Finalizada!</h2>
+          </div>
+          <p style="font-size: 14px; color: var(--text-secondary);">Los resultados oficiales han sido consolidados y verificados digitalmente.</p>
+        </div>
+        <div class="glass-panel" style="padding: 8px 16px; text-align: right; font-size: 12px;">
+          <strong style="color: var(--primary); display: block;">Consolidación Oficial</strong>
+          <span style="color: var(--text-secondary);">04:01 PM (UTC-5)</span>
+        </div>
+      </div>
+
+      <!-- Tarjeta de Ganador + Stat Global -->
+      <div class="dashboard-top-grid">
+        <!-- Tarjeta Ganador -->
+        <div class="glass-card results-winner-card">
+          <div class="winner-photo-badge-wrapper">
+            <img id="results-winner-photo" src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=400" alt="Ganador" class="winner-photo">
+            <div class="winner-medal-icon">
+              <span class="material-symbols-outlined" style="font-size: 24px;">military_tech</span>
+            </div>
+          </div>
+
+          <div style="flex: 1;">
+            <span class="badge badge-primary" style="margin-bottom: 8px;">CANDIDATO ELECTO (GANADOR)</span>
+            <h3 id="results-winner-name" style="font-size: 28px; font-weight: 800; color: #fff; margin-bottom: 2px;">Ana Lucía Rojas</h3>
+            <p id="results-winner-program" style="font-size: 13px; color: var(--secondary-fixed); margin-bottom: 16px;">Tecnóloga en Gestión Administrativa</p>
+
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+              <div style="background: rgba(0,0,0,0.4); padding: 8px 16px; border-radius: var(--radius-md); border: 1px solid var(--glass-border);">
+                <span style="font-size: 10px; text-transform: uppercase; color: var(--text-secondary); display: block;">Votos Obtenidos</span>
+                <strong id="results-winner-votes" style="font-size: 18px; color: var(--primary);">1245 Votos</strong>
+              </div>
+              <div style="background: rgba(0,0,0,0.4); padding: 8px 16px; border-radius: var(--radius-md); border: 1px solid var(--glass-border);">
+                <span style="font-size: 10px; text-transform: uppercase; color: var(--text-secondary); display: block;">Porcentaje</span>
+                <strong id="results-winner-pct" style="font-size: 18px; color: #fff;">45.0%</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta de Participación Global -->
+        <div class="glass-card" style="padding: 28px; display: flex; flex-direction: column; justify-content: space-between; text-align: center;">
+          <div>
+            <span class="material-symbols-outlined text-primary" style="font-size: 44px; margin-bottom: 8px;">how_to_reg</span>
+            <h4 style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.1em;">TOTAL VOTOS EMITIDOS</h4>
+            <span id="results-total-votes" style="font-size: 44px; font-weight: 900; color: #fff; display: block; margin: 8px 0;">2766</span>
+          </div>
+
+          <div style="padding-top: 16px; border-top: 1px solid var(--glass-border);">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px;">
+              <span style="color: var(--text-secondary);">Participación Global:</span>
+              <strong id="results-total-pct" style="color: var(--primary);">78.5%</strong>
+            </div>
+            <div class="progress-bar-container">
+              <div id="results-total-pct-bar" class="progress-bar-fill" style="width: 78.5%; background: var(--primary);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desglose por Candidatos -->
+      <div class="glass-card" style="padding: 28px; margin-top: 24px;">
+        <h3 style="font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+          <span class="material-symbols-outlined text-primary">analytics</span>
+          Votos Consolidados por Candidato
+        </h3>
+        <div id="results-breakdown-list"></div>
+      </div>
+
+      <!-- Botón de Descarga de Acta Oficial -->
+      <div style="text-align: center; margin-top: 32px;">
+        <button type="button" onclick="app.downloadOfficialActPDF()" class="btn-primary-glass" style="padding: 16px 36px; font-size: 15px;">
+          <span class="material-symbols-outlined" style="font-size: 24px;">picture_as_pdf</span>
+          Descargar Acta Oficial de Escrutinio (PDF)
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VISTA 7: ADMINISTRACIÓN ELECTORAL
+         ===================================================================== -->
+    <section id="view-admin" class="view-container">
+      <div style="margin-bottom: 24px;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+          <span class="material-symbols-outlined text-primary" style="font-size: 32px;">admin_panel_settings</span>
+          <h2 style="font-size: 24px; font-weight: 800; color: #fff;">Panel de Administración Electoral</h2>
+        </div>
+        <p style="font-size: 14px; color: var(--text-secondary);">Gestión integral de padrón de aprendices, tarjeta electoral y parámetros del sistema.</p>
+      </div>
+
+      <!-- Pestañas del Panel Admin -->
+      <div class="admin-tabs-bar">
+        <button type="button" class="admin-tab-btn active" data-subtab="padron" onclick="app.switchAdminSubtab('padron')">
+          <span class="material-symbols-outlined">badge</span>
+          Padrón Electoral (<span id="admin-census-count-badge">0</span>)
+        </button>
+        <button type="button" class="admin-tab-btn" data-subtab="candidatos" onclick="app.switchAdminSubtab('candidatos')">
+          <span class="material-symbols-outlined">groups</span>
+          Candidatos Tarjetón (<span id="admin-cand-count-badge">0</span>)
+        </button>
+        <button type="button" class="admin-tab-btn" data-subtab="servidor" onclick="app.switchAdminSubtab('servidor')">
+          <span class="material-symbols-outlined">settings_ethernet</span>
+          Servidor & Reloj
+        </button>
+      </div>
+
+      <!-- SUBTAB 1: PADRÓN ELECTORAL -->
+      <div id="admin-tab-padron" class="admin-subtab-content active">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin-bottom: 24px;">
+          <!-- Registro Individual -->
+          <div class="glass-card" style="padding: 24px;">
+            <h3 style="font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+              <span class="material-symbols-outlined text-primary">person_add</span>
+              Registrar Aprendiz Individual
+            </h3>
+            <form id="form-add-voter" style="display: flex; flex-direction: column; gap: 12px;">
+              <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 10px;">
+                <div>
+                  <label style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Tipo</label>
+                  <select id="add-voter-tipo" class="input-glass" style="padding: 8px 12px; font-size: 12px;">
+                    <option value="CC">CC</option>
+                    <option value="TI">TI</option>
+                    <option value="CE">CE</option>
+                    <option value="PAS">PAS</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Número Documento</label>
+                  <input type="text" id="add-voter-num" class="input-glass" placeholder="Ej. 1020304050" required style="padding: 8px 12px; font-size: 12px; font-family: monospace;">
+                </div>
+              </div>
+
+              <div>
+                <label style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Nombre Completo</label>
+                <input type="text" id="add-voter-nombre" class="input-glass" placeholder="Ej. Juan Pérez" required style="padding: 8px 12px; font-size: 12px;">
+              </div>
+
+              <div>
+                <label style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Número de Ficha</label>
+                <input type="text" id="add-voter-ficha" class="input-glass" placeholder="Ej. 2671234" style="padding: 8px 12px; font-size: 12px;">
+              </div>
+
+              <button type="submit" class="btn-primary-glass" style="width: 100%; padding: 10px; font-size: 12px; margin-top: 4px;">
+                Agregar al Padrón
+              </button>
+            </form>
+          </div>
+
+          <!-- Carga Masiva Excel / CSV -->
+          <div class="glass-card" style="padding: 24px; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <h3 style="font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
+                <span class="material-symbols-outlined text-secondary">upload_file</span>
+                Carga Masiva de Padrón (.xlsx, .csv)
+              </h3>
+              <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 16px;">
+                Sube la lista de aprendices en formato Excel o CSV. Los duplicados se omiten automáticamente.
+              </p>
+
+              <label class="photo-dropzone" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px;">
+                <span class="material-symbols-outlined" style="font-size: 40px; color: var(--text-secondary); margin-bottom: 8px;">cloud_upload</span>
+                <span style="font-size: 12px; font-weight: 700; color: #fff;">Haz clic para seleccionar archivo Excel</span>
+                <span style="font-size: 10px; color: var(--text-secondary); margin-top: 4px;">Columnas: tipo_documento, numero_documento, nombre_completo, ficha</span>
+                <input type="file" id="bulk-excel-input" accept=".xlsx,.xls,.csv,.txt" style="display: none;">
+              </label>
+            </div>
+
+            <div id="admin-bulk-summary-box" style="display: none; margin-top: 14px; padding: 12px; background: rgba(0,0,0,0.4); border: 1px solid var(--glass-border-primary); border-radius: var(--radius-md);"></div>
+          </div>
+        </div>
+
+        <!-- Tabla del Censo Electoral con Buscador -->
+        <div class="glass-card" style="padding: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+            <h3 style="font-size: 16px; font-weight: 700; color: #fff;">Censo Electoral Registrado</h3>
+            <div style="width: 280px;">
+              <input type="text" id="admin-census-search-input" class="input-glass" placeholder="Buscar por aprendiz, CC o ficha..." style="padding: 8px 14px; font-size: 12px;">
+            </div>
+          </div>
+
+          <div class="table-responsive-wrapper">
+            <table class="glass-table">
+              <thead>
+                <tr>
+                  <th>Documento</th>
+                  <th>Nombre Aprendiz</th>
+                  <th>Ficha</th>
+                  <th>Rol</th>
+                  <th>Estado Voto</th>
+                  <th>Fecha y Hora</th>
+                </tr>
+              </thead>
+              <tbody id="admin-census-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBTAB 2: CANDIDATOS -->
+      <div id="admin-tab-candidatos" class="admin-subtab-content">
+        <div style="display: grid; grid-template-columns: 5fr 7fr; gap: 24px;">
+          <!-- Formulario de Candidato -->
+          <div class="glass-card" style="padding: 24px;">
+            <h3 style="font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+              <span class="material-symbols-outlined text-primary">person_add_alt</span>
+              Inscribir Candidato al Tarjetón
+            </h3>
+
+            <form id="form-add-candidate" style="display: flex; flex-direction: column; gap: 14px;">
+              <div>
+                <label style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Nombre Completo</label>
+                <input type="text" id="add-cand-nombre" class="input-glass" placeholder="Ej. Sofía Morales" required style="padding: 8px 12px; font-size: 12px;">
+              </div>
+
+              <div>
+                <label style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Programa de Formación</label>
+                <input type="text" id="add-cand-programa" class="input-glass" placeholder="Ej. Tecnóloga en Multimedia" required style="padding: 8px 12px; font-size: 12px;">
+              </div>
+
+              <div>
+                <label style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Resumen de Propuestas</label>
+                <textarea id="add-cand-propuesta" class="input-glass" rows="3" placeholder="Describe brevemente las propuestas principales..." style="padding: 8px 12px; font-size: 12px;"></textarea>
+              </div>
+
+              <div>
+                <label style="font-size: 11px; font-weight: 700; color: var(--text-secondary); display: block; margin-bottom: 4px;">
+                  Fotografía Oficial (Arrastra o selecciona desde tu dispositivo)
+                </label>
+
+                <!-- Dropzone de Foto -->
+                <div id="candidate-photo-dropzone" class="photo-dropzone">
+                  <input type="file" id="candidate-photo-file-input" accept="image/*" style="display: none;">
+
+                  <!-- Estado Vacío -->
+                  <div id="candidate-photo-empty-box" style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+                    <div style="width: 44px; height: 44px; border-radius: 50%; background: rgba(111,223,67,0.15); border: 1px solid var(--glass-border-primary); display: flex; align-items: center; justify-content: center; color: var(--primary);">
+                      <span class="material-symbols-outlined" style="font-size: 24px;">add_a_photo</span>
+                    </div>
+                    <span style="font-size: 12px; font-weight: 700; color: #fff;">Arrastra tu imagen aquí o haz clic</span>
+                    <span style="font-size: 10px; color: var(--text-secondary);">Compatible con Móviles y PC (JPG, PNG, WEBP)</span>
+                    <span class="badge badge-primary" style="font-size: 9px; margin-top: 4px;">Supabase Storage Integration</span>
+                  </div>
+
+                  <!-- Vista Previa Seleccionada -->
+                  <div id="candidate-photo-preview-box" style="display: none; flex-direction: column; align-items: center; gap: 8px;">
+                    <div style="position: relative;">
+                      <img id="candidate-photo-preview-img" src="" alt="Previa" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); box-shadow: 0 0 15px var(--primary-glow);">
+                      <button type="button" onclick="event.stopPropagation(); app.clearPhotoSelection();" style="position: absolute; top: -4px; right: -4px; background: #dc2626; color: #fff; border: none; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="Eliminar">
+                        <span class="material-symbols-outlined" style="font-size: 14px;">close</span>
+                      </button>
+                    </div>
+                    <span id="candidate-photo-file-name" style="font-size: 11px; font-weight: 600; color: #fff;">foto.jpg</span>
+                  </div>
+                </div>
+
+                <!-- Input alternativo de URL -->
+                <input type="text" id="add-cand-foto-url" class="input-glass" placeholder="O pega una URL de imagen directa (Opcional, https://...)" style="margin-top: 6px; padding: 6px 10px; font-size: 11px; opacity: 0.7;">
+              </div>
+
+              <button type="submit" id="btn-add-cand-submit" class="btn-primary-glass" style="width: 100%; padding: 12px; font-size: 12px; margin-top: 6px;">
+                <span class="material-symbols-outlined">cloud_upload</span>
+                Inscribir Candidato en Supabase
+              </button>
+            </form>
+          </div>
+
+          <!-- Lista de Candidatos Actuales -->
+          <div>
+            <h3 style="font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 12px;">Tarjetón Oficial de Candidatos</h3>
+            <div id="admin-candidates-preview-list" style="display: grid; grid-template-columns: 1fr; gap: 12px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBTAB 3: SERVIDOR & RELOJ -->
+      <div id="admin-tab-servidor" class="admin-subtab-content">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px;">
+          <!-- Modos de Simulación Horaria -->
+          <div class="glass-card" style="padding: 24px;">
+            <h3 style="font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
+              <span class="material-symbols-outlined text-primary">schedule</span>
+              Control de Franja Horaria del Servidor
+            </h3>
+            <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 20px;">
+              El servidor controla el acceso a votación y la liberación de resultados. Puedes alternar el modo para probar el sistema:
+            </p>
+
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <button type="button" class="time-mode-btn btn-secondary-glass active" data-mode="VOTING" onclick="app.setTimeMode('VOTING')" style="justify-content: flex-start; text-align: left; padding: 14px;">
+                <div>
+                  <strong style="display: block; font-size: 13px; color: #fff;">1. Modo Jornada Electoral (08:00 AM - 04:00 PM)</strong>
+                  <span style="font-size: 11px; color: var(--text-secondary);">Habilita votación de aprendices; bloquea resultados para gestores.</span>
+                </div>
+              </button>
+
+              <button type="button" class="time-mode-btn btn-secondary-glass" data-mode="POST_VOTING" onclick="app.setTimeMode('POST_VOTING')" style="justify-content: flex-start; text-align: left; padding: 14px;">
+                <div>
+                  <strong style="display: block; font-size: 13px; color: #fff;">2. Modo Post 04:01 PM (Escrutinio Liberado)</strong>
+                  <span style="font-size: 11px; color: var(--text-secondary);">Cierra urnas; habilita pantalla y actas de resultados oficiales.</span>
+                </div>
+              </button>
+
+              <button type="button" class="time-mode-btn btn-secondary-glass" data-mode="REAL" onclick="app.setTimeMode('REAL')" style="justify-content: flex-start; text-align: left; padding: 14px;">
+                <div>
+                  <strong style="display: block; font-size: 13px; color: #fff;">3. Hora Real (Colombia UTC-5)</strong>
+                  <span style="font-size: 11px; color: var(--text-secondary);">Usa el reloj en tiempo real del sistema.</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Reinicio de Base de Datos -->
+          <div class="glass-card" style="padding: 24px; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <h3 style="font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
+                <span class="material-symbols-outlined text-error">restart_alt</span>
+                Reinicio de Base de Datos Demo
+              </h3>
+              <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 20px;">
+                Restaura el padrón electoral inicial, los candidatos base y limpia todos los votos emitidos para reiniciar la demostración desde cero.
+              </p>
+            </div>
+
+            <button type="button" onclick="app.resetDatabase()" class="btn-error-glass" style="width: 100%; padding: 14px;">
+              <span class="material-symbols-outlined">delete_sweep</span>
+              Reiniciar Datos Demo del Sistema
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================================
+       NAVEGACIÓN MÓVIL INFERIOR
+       ========================================================================= -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" style="display: none;"></nav>
+
+  <!-- =========================================================================
+       MODAL 1: CONFIRMACIÓN DE VOTO
+       ========================================================================= -->
+  <div id="modal-confirm-vote" class="modal-backdrop">
+    <div class="glass-modal modal-box text-center" style="text-align: center;">
+      <div style="width: 72px; height: 72px; border-radius: 50%; background: rgba(111,223,67,0.18); border: 1px solid var(--glass-border-primary); display: flex; align-items: center; justify-content: center; color: var(--primary); margin: 0 auto 16px auto; box-shadow: 0 0 20px var(--primary-glow);">
+        <span class="material-symbols-outlined" style="font-size: 36px; font-weight: bold;">front_hand</span>
+      </div>
+
+      <h3 style="font-size: 22px; font-weight: 800; color: #fff; margin-bottom: 8px;">Confirmación de Voto</h3>
+      <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 24px; line-height: 1.4;">
+        ¿Está seguro que desea confirmar su voto por:
+        <strong id="modal-cand-name" style="color: var(--primary); font-size: 18px; display: block; margin-top: 6px;">Candidato</strong>
+        <span id="modal-cand-extra" style="font-size: 12px; color: var(--text-secondary); display: block;"></span>
+      </p>
+
+      <div style="display: flex; gap: 12px;">
+        <button type="button" onclick="app.closeConfirmationModal()" class="btn-secondary-glass" style="flex: 1;">
+          Cancelar
+        </button>
+        <button type="button" id="btn-confirm-vote-action" onclick="app.confirmVote()" class="btn-primary-glass" style="flex: 1;">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: ALERTA ROJA GLASSMORPHISM (PERSONA NO REGISTRADA)
+       ========================================================================= -->
+  <div id="modal-unregistered-error" class="modal-backdrop">
+    <div class="glass-modal-error modal-box">
+      <!-- Encabezado de Advertencia -->
+      <div style="display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 20px;">
+        <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(239,68,68,0.25); border: 2px solid rgba(239,68,68,0.8); display: flex; align-items: center; justify-content: center; color: #fca5a5; margin-bottom: 12px; box-shadow: 0 0 25px rgba(239,68,68,0.6);" class="animate-pulse-glow">
+          <span class="material-symbols-outlined" style="font-size: 32px; font-weight: bold;">person_off</span>
+        </div>
+        <h3 style="font-size: 20px; font-weight: 800; text-transform: uppercase; color: #fef2f2; letter-spacing: -0.01em;">¡Persona No Registrada!</h3>
+        <span style="font-size: 11px; color: #fca5a5; font-weight: 600;">Base de Datos SENA Elecciones Digitales</span>
+      </div>
+
+      <!-- Detalle de la Consulta -->
+      <div style="background: rgba(0,0,0,0.4); border: 1px solid rgba(239,68,68,0.3); border-radius: var(--radius-md); padding: 14px; margin-bottom: 20px; font-size: 12px; color: #fee2e2;">
+        <div style="background: rgba(0,0,0,0.5); padding: 8px 12px; border-radius: 6px; font-family: monospace; margin-bottom: 10px; border: 1px solid rgba(239,68,68,0.2);">
+          <span style="color: #fca5a5;">Documento Consultado:</span>
+          <strong id="modal-unregistered-doc" style="color: #fff; margin-left: 6px;">CC - </strong>
+        </div>
+        <p style="margin-bottom: 8px; line-height: 1.4;">
+          La identificación ingresada <strong style="color: #fff;">no se encuentra registrada</strong> en el padrón electoral oficial.
+        </p>
+        <ul style="padding-left: 18px; font-size: 11px; color: #fecaca; line-height: 1.4;">
+          <li>Verifique si digitó correctamente el número de documento.</li>
+          <li>Compruebe que seleccionó el Tipo de Documento adecuado.</li>
+          <li>Si es aprendiz SENA, contacte al Administrador Electoral.</li>
+        </ul>
+      </div>
+
+      <button type="button" onclick="app.closeUnregisteredModal()" class="btn-error-glass" style="width: 100%;">
+        <span class="material-symbols-outlined">refresh</span>
+        ENTENDIDO / REINTENTAR
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3: BARRA DE HERRAMIENTAS DE PRUEBAS / DEMO TOOLBAR
+       ========================================================================= -->
+  <div id="modal-demo-toolbar" class="modal-backdrop">
+    <div class="glass-modal modal-box" style="max-width: 520px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--glass-border); margin-bottom: 18px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="material-symbols-outlined text-primary" style="font-size: 24px;">tune</span>
+          <h3 style="font-size: 16px; font-weight: 700; color: #fff;">Panel de Pruebas & Simulación</h3>
+        </div>
+        <button type="button" onclick="app.closeDemoToolbar()" style="background: transparent; border: none; color: var(--text-secondary); cursor: pointer;">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <!-- Sección 1: Login Rápido -->
+      <div style="margin-bottom: 20px;">
+        <h4 style="font-size: 11px; text-transform: uppercase; font-weight: 800; color: var(--primary); margin-bottom: 10px; letter-spacing: 0.05em;">
+          1. Iniciar Sesión Rápida por Rol
+        </h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button type="button" class="btn-secondary-glass" onclick="app.loginWithPreset('1020304050')" style="justify-content: flex-start; text-align: left; padding: 10px;">
+            <div>
+              <strong style="font-size: 12px; color: #fff; display: block;">Votante (Pendiente)</strong>
+              <span style="font-size: 10px; color: var(--text-secondary);">CC 1020304050 • Carlos Pérez</span>
+            </div>
+          </button>
+          <button type="button" class="btn-secondary-glass" onclick="app.loginWithPreset('1098765432')" style="justify-content: flex-start; text-align: left; padding: 10px;">
+            <div>
+              <strong style="font-size: 12px; color: var(--sena-orange); display: block;">Votante (Ya Votó)</strong>
+              <span style="font-size: 10px; color: var(--text-secondary);">CC 1098765432 • Ana García</span>
+            </div>
+          </button>
+          <button type="button" class="btn-secondary-glass" onclick="app.loginWithPreset('80123456')" style="justify-content: flex-start; text-align: left; padding: 10px;">
+            <div>
+              <strong style="font-size: 12px; color: var(--secondary); display: block;">Gestor Electoral</strong>
+              <span style="font-size: 10px; color: var(--text-secondary);">CC 80123456 • Juan Gestor</span>
+            </div>
+          </button>
+          <button type="button" class="btn-secondary-glass" onclick="app.loginWithPreset('11223344')" style="justify-content: flex-start; text-align: left; padding: 10px;">
+            <div>
+              <strong style="font-size: 12px; color: var(--primary); display: block;">Administrador General</strong>
+              <span style="font-size: 10px; color: var(--text-secondary);">CC 11223344 • Admin SENA</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sección 2: Franja Horaria -->
+      <div style="margin-bottom: 20px;">
+        <h4 style="font-size: 11px; text-transform: uppercase; font-weight: 800; color: var(--primary); margin-bottom: 10px; letter-spacing: 0.05em;">
+          2. Simulación de Franja Horaria
+        </h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+          <button type="button" class="btn-secondary-glass" onclick="app.setTimeMode('VOTING'); app.closeDemoToolbar();" style="padding: 8px; text-align: center; display: flex; flex-direction: column;">
+            <strong style="font-size: 11px; color: #fff;">08:00 AM - 04:00 PM</strong>
+            <span style="font-size: 9px; color: var(--text-secondary);">Jornada Electoral</span>
+          </button>
+          <button type="button" class="btn-secondary-glass" onclick="app.setTimeMode('POST_VOTING'); app.closeDemoToolbar();" style="padding: 8px; text-align: center; display: flex; flex-direction: column;">
+            <strong style="font-size: 11px; color: var(--sena-orange);">Post 04:01 PM</strong>
+            <span style="font-size: 9px; color: var(--text-secondary);">Escrutinio Liberado</span>
+          </button>
+          <button type="button" class="btn-secondary-glass" onclick="app.setTimeMode('REAL'); app.closeDemoToolbar();" style="padding: 8px; text-align: center; display: flex; flex-direction: column;">
+            <strong style="font-size: 11px; color: var(--secondary);">Hora Real</strong>
+            <span style="font-size: 9px; color: var(--text-secondary);">Colombia UTC-5</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sección 3: Reset DB -->
+      <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px solid var(--glass-border);">
+        <button type="button" onclick="app.resetDatabase(); app.closeDemoToolbar();" style="background: transparent; border: 1px solid var(--error-border); color: #fca5a5; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 11px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+          <span class="material-symbols-outlined" style="font-size: 14px;">restart_alt</span>
+          Reiniciar Datos Demo
+        </button>
+        <button type="button" onclick="app.closeDemoToolbar()" class="btn-primary-glass" style="padding: 8px 18px; font-size: 12px;">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts Modulares del Proyecto -->
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/pdfGenerator.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

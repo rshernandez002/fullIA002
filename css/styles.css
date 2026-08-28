@@ -1,0 +1,999 @@
+/* ==========================================================================
+   SENA ELECCIONES - SISTEMA DE DISEÑO GLASSMORPHISM (CSS3 PURO)
+   ========================================================================== */
+
+:root {
+  /* Paleta Oficial SENA & Dark UI */
+  --bg-dark: #0f150b;
+  --bg-surface: #141c10;
+  --bg-card: rgba(255, 255, 255, 0.05);
+  --bg-card-hover: rgba(255, 255, 255, 0.08);
+  --bg-input: rgba(0, 0, 0, 0.35);
+  --bg-input-focus: rgba(0, 0, 0, 0.55);
+
+  /* Colores de Acento */
+  --primary: #6fdf43;
+  --primary-glow: rgba(111, 223, 67, 0.35);
+  --primary-dark: #0e3900;
+  --secondary: #66d6e7;
+  --secondary-fixed: #8ee9f7;
+  --sena-orange: #ff6b00;
+  --sena-orange-glow: rgba(255, 107, 0, 0.35);
+  --gold: #ffd700;
+
+  /* Alertas y Estados */
+  --error: #ef4444;
+  --error-bg: rgba(220, 38, 38, 0.2);
+  --error-border: rgba(239, 68, 68, 0.7);
+  --error-modal-bg: rgba(25, 5, 5, 0.94);
+  --error-card-bg: rgba(100, 10, 10, 0.55);
+
+  /* Tipografía y Textos */
+  --text-main: #ffffff;
+  --text-primary: #dee5d4;
+  --text-secondary: #a2b09a;
+  --text-muted: rgba(255, 255, 255, 0.5);
+
+  /* Bordes de Cristal y Sombras */
+  --glass-border: rgba(255, 255, 255, 0.15);
+  --glass-border-strong: rgba(255, 255, 255, 0.3);
+  --glass-border-primary: rgba(111, 223, 67, 0.5);
+  --glass-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+  --glass-modal-shadow: 0 35px 60px -15px rgba(0, 0, 0, 0.9);
+
+  /* Layout */
+  --header-height: 64px;
+  --mobile-nav-height: 64px;
+  --max-content-width: 1280px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+  --font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Reset Global */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-family);
+  background-color: var(--bg-dark);
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.5;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Fondo con degradado radial dinámico y malla */
+.bg-gradient-radial-sena {
+  background:
+    radial-gradient(circle at 15% 40%, rgba(111, 223, 67, 0.12), transparent 45%),
+    radial-gradient(circle at 85% 25%, rgba(102, 214, 231, 0.08), transparent 45%),
+    radial-gradient(circle at 50% 90%, rgba(255, 107, 0, 0.08), transparent 45%),
+    var(--bg-dark);
+}
+
+.ambient-grid {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 50px 50px;
+  z-index: 0;
+}
+
+/* Orbes de luz ambientales */
+.ambient-glow-1 {
+  position: absolute;
+  top: -100px;
+  left: -100px;
+  width: 420px;
+  height: 420px;
+  background: rgba(111, 223, 67, 0.18);
+  border-radius: var(--radius-full);
+  filter: blur(120px);
+  pointer-events: none;
+}
+
+.ambient-glow-2 {
+  position: absolute;
+  top: 25%;
+  right: -80px;
+  width: 350px;
+  height: 350px;
+  background: rgba(255, 107, 0, 0.12);
+  border-radius: var(--radius-full);
+  filter: blur(120px);
+  pointer-events: none;
+}
+
+.ambient-glow-3 {
+  position: absolute;
+  bottom: -120px;
+  left: 25%;
+  width: 480px;
+  height: 480px;
+  background: rgba(102, 214, 231, 0.1);
+  border-radius: var(--radius-full);
+  filter: blur(140px);
+  pointer-events: none;
+}
+
+/* Scrollbar moderno */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-dark);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-sm);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+/* ==========================================================================
+   COMPONENTES GLASSMORPHISM
+   ========================================================================== */
+
+.glass-panel {
+  background: var(--bg-card);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  border-radius: var(--radius-lg);
+}
+
+.glass-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-xl);
+  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.glass-card:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.glass-card.candidate-card:hover {
+  border-color: var(--glass-border-primary);
+  box-shadow: 0 0 25px var(--primary-glow), var(--glass-shadow);
+  transform: translateY(-3px);
+}
+
+.glass-modal {
+  background: rgba(15, 21, 11, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--glass-modal-shadow);
+  border-radius: var(--radius-xl);
+}
+
+/* Modal y Banner de Error Rojo Glassmorphism */
+.glass-card-error {
+  background: var(--error-card-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid var(--error-border);
+  box-shadow: 0 10px 30px rgba(239, 68, 68, 0.35), inset 0 1px 0 0 rgba(254, 202, 202, 0.3);
+  border-radius: var(--radius-md);
+}
+
+.glass-modal-error {
+  background: var(--error-modal-bg);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 2px solid var(--error);
+  box-shadow: 0 0 60px rgba(239, 68, 68, 0.5), inset 0 1px 2px 0 rgba(252, 165, 165, 0.4);
+  border-radius: var(--radius-xl);
+}
+
+/* Formularios Glassmorphism */
+.input-glass {
+  background: var(--bg-input);
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  font-size: 14px;
+  font-family: inherit;
+  width: 100%;
+  transition: all 0.25s ease;
+}
+
+.input-glass:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 15px var(--primary-glow);
+  background: var(--bg-input-focus);
+}
+
+.input-glass::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+select.input-glass {
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+select.input-glass option {
+  background: #1b2217;
+  color: var(--text-main);
+}
+
+/* Botones */
+.btn-primary-glass {
+  background: rgba(111, 223, 67, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  color: var(--text-main);
+  font-weight: 700;
+  border-radius: var(--radius-md);
+  padding: 12px 24px;
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.3s ease;
+  text-decoration: none;
+}
+
+.btn-primary-glass:hover:not(:disabled) {
+  background: rgba(111, 223, 67, 0.95);
+  box-shadow: 0 0 25px var(--primary-glow);
+  transform: translateY(-2px);
+}
+
+.btn-primary-glass:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-secondary-glass {
+  background: transparent;
+  border: 1px solid var(--glass-border);
+  color: var(--text-main);
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  padding: 12px 24px;
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.25s ease;
+}
+
+.btn-secondary-glass:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.btn-error-glass {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  border: 1px solid rgba(254, 202, 202, 0.5);
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: var(--radius-md);
+  padding: 12px 24px;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+  transition: all 0.25s ease;
+}
+
+.btn-error-glass:hover {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  transform: scale(1.02);
+}
+
+/* Badges y Chips */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.badge-primary {
+  background: rgba(111, 223, 67, 0.18);
+  color: var(--primary);
+  border: 1px solid var(--glass-border-primary);
+}
+
+.badge-orange {
+  background: rgba(255, 107, 0, 0.18);
+  color: var(--sena-orange);
+  border: 1px solid var(--sena-orange-glow);
+}
+
+.badge-secondary {
+  background: rgba(102, 214, 231, 0.18);
+  color: var(--secondary);
+  border: 1px solid rgba(102, 214, 231, 0.4);
+}
+
+.badge-error {
+  background: var(--error-bg);
+  color: #fca5a5;
+  border: 1px solid var(--error-border);
+}
+
+/* ==========================================================================
+   CABECERA & NAVEGACIÓN
+   ========================================================================== */
+
+.app-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--header-height);
+  z-index: 100;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 24px;
+  background: rgba(15, 21, 11, 0.85);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.brand-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.brand-logo-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: rgba(111, 223, 67, 0.18);
+  border: 1px solid var(--glass-border-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+  box-shadow: 0 0 15px var(--primary-glow);
+}
+
+.brand-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--primary);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.brand-subtitle {
+  font-size: 10px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+
+/* Links de navegación Desktop */
+.nav-desktop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 4px 6px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+}
+
+.nav-link-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.25s ease;
+}
+
+.nav-link-btn:hover {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.nav-link-btn.active {
+  background: rgba(111, 223, 67, 0.2);
+  color: var(--primary);
+  border: 1px solid var(--glass-border-primary);
+  box-shadow: 0 0 10px var(--primary-glow);
+}
+
+/* Header Controles Derecha */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.time-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--glass-border);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.time-badge:hover {
+  border-color: var(--primary);
+  box-shadow: 0 0 10px var(--primary-glow);
+}
+
+.user-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--glass-border);
+}
+
+.logout-icon-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.logout-icon-btn:hover {
+  color: var(--error);
+  background: var(--error-bg);
+}
+
+/* Navegación Móvil Inferior */
+.mobile-bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: var(--mobile-nav-height);
+  z-index: 100;
+  background: rgba(15, 21, 11, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--glass-border);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.6);
+  justify-content: space-around;
+  align-items: center;
+  padding: 0 12px;
+}
+
+.mobile-nav-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mobile-nav-btn.active {
+  background: rgba(111, 223, 67, 0.18);
+  color: var(--primary);
+  border: 1px solid var(--glass-border-primary);
+  box-shadow: 0 0 10px var(--primary-glow);
+}
+
+/* ==========================================================================
+   VISTAS Y CONTENEDOR PRINCIPAL
+   ========================================================================== */
+
+main.app-main {
+  width: 100%;
+  min-height: 100vh;
+  position: relative;
+  z-index: 10;
+}
+
+.view-container {
+  display: none;
+  width: 100%;
+  min-height: 100vh;
+  padding-top: calc(var(--header-height) + 24px);
+  padding-bottom: 80px;
+  padding-left: 20px;
+  padding-right: 20px;
+  max-width: var(--max-content-width);
+  margin: 0 auto;
+}
+
+.view-container.active {
+  display: block;
+  animation: fadeIn 0.35s ease-out forwards;
+}
+
+/* Animaciones */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulseGlow {
+  0% { box-shadow: 0 0 0 0 rgba(111, 223, 67, 0.4); }
+  70% { box-shadow: 0 0 0 18px rgba(111, 223, 67, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(111, 223, 67, 0); }
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2.5s infinite;
+}
+
+/* ==========================================================================
+   VISTA 1: LOGIN / ACCESO
+   ========================================================================== */
+
+#view-login {
+  display: none;
+  padding: 0;
+  max-width: 100%;
+}
+
+#view-login.active {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 100vh;
+  padding: 24px;
+  position: relative;
+}
+
+.login-card-wrapper {
+  margin: auto;
+  width: 100%;
+  max-width: 440px;
+  position: relative;
+  z-index: 20;
+}
+
+.login-card {
+  padding: 36px 32px;
+  border-radius: var(--radius-xl);
+}
+
+.login-header-logo {
+  width: 80px;
+  height: 80px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--glass-border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px auto;
+  box-shadow: 0 0 25px var(--primary-glow);
+  color: var(--primary);
+}
+
+.login-title {
+  font-size: 30px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.login-subtitle {
+  font-size: 14px;
+  color: var(--text-secondary);
+  text-align: center;
+  margin-top: 4px;
+  margin-bottom: 24px;
+}
+
+.preset-chip-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-family: monospace;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.preset-chip-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   VISTA 2: TARJETÓN DE VOTACIÓN
+   ========================================================================== */
+
+.candidates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.candidate-card {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.tarjeton-number-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--primary);
+  color: var(--primary-dark);
+  font-weight: 800;
+  font-size: 12px;
+  padding: 4px 12px;
+  border-bottom-left-radius: var(--radius-md);
+  letter-spacing: 0.05em;
+}
+
+.candidate-photo-frame {
+  width: 100px;
+  height: 100px;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--primary);
+  padding: 3px;
+  margin-bottom: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 20px var(--primary-glow);
+  position: relative;
+}
+
+.candidate-photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-full);
+}
+
+.candidate-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+
+.candidate-program {
+  font-size: 12px;
+  color: var(--secondary-fixed);
+  font-weight: 500;
+  margin-bottom: 12px;
+  line-height: 1.3;
+}
+
+.candidate-proposal {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 20px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Tarjeta Voto en Blanco */
+.candidate-card.blanco-card {
+  border-style: dashed;
+  border-width: 2px;
+}
+
+.candidate-card.blanco-card:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
+}
+
+/* ==========================================================================
+   VISTA 3: COMPROBANTE DE VOTO & VISTA 4: BLOQUEADO
+   ========================================================================== */
+
+.receipt-center-box {
+  max-width: 460px;
+  margin: 40px auto;
+  text-align: center;
+  padding: 36px 32px;
+}
+
+.success-check-circle {
+  width: 96px;
+  height: 96px;
+  border-radius: var(--radius-full);
+  border: 4px solid var(--primary);
+  background: rgba(111, 223, 67, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+  margin: 0 auto 24px auto;
+  box-shadow: 0 0 35px var(--primary-glow);
+}
+
+/* ==========================================================================
+   VISTA 5: GESTOR (MONITOREO) & VISTA 6: RESULTADOS
+   ========================================================================== */
+
+.dashboard-top-grid {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.results-winner-card {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 32px;
+  border: 1px solid var(--glass-border-primary);
+  box-shadow: 0 0 35px var(--primary-glow);
+}
+
+.winner-photo-badge-wrapper {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.winner-photo {
+  width: 140px;
+  height: 140px;
+  border-radius: var(--radius-full);
+  border: 4px solid var(--primary);
+  padding: 4px;
+  object-fit: cover;
+  box-shadow: 0 0 30px var(--primary-glow);
+}
+
+.winner-medal-icon {
+  position: absolute;
+  bottom: -6px;
+  right: -6px;
+  background: var(--gold);
+  color: #4a3b00;
+  border-radius: var(--radius-full);
+  padding: 6px;
+  border: 2px solid #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+/* Barras de progreso / votos */
+.progress-bar-container {
+  height: 16px;
+  width: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  padding: 2px;
+  border: 1px solid var(--glass-border);
+}
+
+.progress-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width 1s ease-out;
+}
+
+/* ==========================================================================
+   VISTA 7: ADMINISTRACIÓN ELECTORAL
+   ========================================================================== */
+
+.admin-tabs-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--glass-border);
+  padding-bottom: 12px;
+}
+
+.admin-tab-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.25s ease;
+}
+
+.admin-tab-btn.active {
+  background: rgba(111, 223, 67, 0.2);
+  color: var(--primary);
+  border: 1px solid var(--glass-border-primary);
+  box-shadow: 0 0 15px var(--primary-glow);
+}
+
+.admin-subtab-content {
+  display: none;
+}
+
+.admin-subtab-content.active {
+  display: block;
+  animation: fadeIn 0.3s ease-out forwards;
+}
+
+/* Dropzone de arrastrar foto */
+.photo-dropzone {
+  border: 2px dashed var(--glass-border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  background: rgba(0, 0, 0, 0.2);
+  transition: all 0.25s ease;
+}
+
+.photo-dropzone.drag-over {
+  border-color: var(--primary);
+  background: rgba(111, 223, 67, 0.15);
+  box-shadow: 0 0 20px var(--primary-glow);
+}
+
+/* Tablas con scroll */
+.table-responsive-wrapper {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+}
+
+table.glass-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+}
+
+table.glass-table th {
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  padding: 12px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+table.glass-table td {
+  padding: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+}
+
+table.glass-table tr:hover td {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* ==========================================================================
+   MODALES & CAJÓN DEMO TOOLBAR
+   ========================================================================== */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-backdrop.active {
+  display: flex;
+  animation: fadeIn 0.25s ease-out;
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 480px;
+  padding: 28px;
+  position: relative;
+}
+
+/* ==========================================================================
+   RESPONSIVE MEDIA QUERIES
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .dashboard-top-grid {
+    grid-template-columns: 1fr;
+  }
+  .results-winner-card {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+@media (max-width: 768px) {
+  .nav-desktop {
+    display: none;
+  }
+  .mobile-bottom-nav {
+    display: flex;
+  }
+  .view-container {
+    padding-bottom: 100px;
+  }
+  .brand-subtitle {
+    display: none;
+  }
+}
